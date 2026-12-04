@@ -21,5 +21,8 @@ test.describe('Widgets › Tabs', () => {
     await expect(p.tab('more')).toHaveClass(/disabled/);
     await p.tab('more').click({ force: true });
     await expect(p.panel('more')).toBeHidden();
+    // The click changed nothing: "What" is still the selected, visible tab.
+    await expect(p.tab('what')).toHaveAttribute('aria-selected', 'true');
+    await expect(p.panel('what')).toBeVisible();
   });
 });

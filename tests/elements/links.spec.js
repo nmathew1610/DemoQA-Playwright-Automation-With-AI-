@@ -1,5 +1,6 @@
 const { test, expect } = require('../../fixtures/pages');
 const { LinksPage } = require('../../pages/elements/LinksPage');
+const { isMissing } = require('../../utils/backend');
 
 test.describe('Elements › Links', () => {
   test('"Home" opens the home page in a new tab @smoke', async ({ linksPage }) => {
@@ -16,7 +17,9 @@ test.describe('Elements › Links', () => {
     await newTab.close();
   });
 
-  test('API links report the HTTP status the server actually returned', async ({ linksPage }) => {
+  // UI check only: the message must match the real response, whatever the server returns.
+  // Whether each status is the right one is checked by the per-link tests below.
+  test('the response message matches the HTTP status the server returned', async ({ linksPage }) => {
     for (const { id, label } of LinksPage.API_LINKS) {
       await test.step(label, async () => {
         const response = await linksPage.clickApiLink(id);
@@ -28,11 +31,14 @@ test.describe('Elements › Links', () => {
   });
 
   // KNOWN BUG on this deployment: every API link endpoint returns 404 because the backend is missing.
-  // test.fail() keeps the suite green while the bug exists, and turns red once it is fixed, so we notice.
+  // Expected to fail only while the endpoint really returns 404 (except "Not Found", where 404 is correct).
   for (const { id, label, status, statusText } of LinksPage.API_LINKS) {
-    test(`"${label}" link returns ${status} ${statusText} @known-bug`, async ({ linksPage }) => {
-      test.fail(status !== 404, 'Backend for the Links API calls is not deployed (every call returns 404)');
-      test.info().annotations.push({ type: 'issue', description: `GET /${id} returns 404 instead of ${status}` });
+    const tag = status === 404 ? '' : ' @known-bug';
+    test(`"${label}" link returns ${status} ${statusText}${tag}`, async ({ linksPage, request }) => {
+      if (status !== 404 && (await isMissing(request, `/${id}`))) {
+        test.fail(true, 'Backend for the Links API calls is not deployed (every call returns 404)');
+        test.info().annotations.push({ type: 'issue', description: `GET /${id} returns 404 instead of ${status}` });
+      }
       const response = await linksPage.clickApiLink(id);
       expect(response.status()).toBe(status);
       await expect(linksPage.linkResponse).toContainText(`staus ${status}`);

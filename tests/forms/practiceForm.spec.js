@@ -1,6 +1,11 @@
 const { test, expect } = require('../../fixtures/pages');
 const { PracticeFormPage } = require('../../pages/forms/PracticeFormPage');
 const { fullStudent, minimalStudent, statesAndCities } = require('../../test-data/students');
+const { todayInBrowser } = require('../../utils/dataFactory');
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Built-in validation state of a form field (true = valid). */
+const isValid = (field) => field.evaluate((e) => e.checkValidity());
 
 test.describe('Forms › Practice Form', () => {
   test('submit with every field and verify the summary @smoke', async ({ practiceFormPage: form }) => {
@@ -44,16 +49,16 @@ test.describe('Forms › Practice Form', () => {
     await expect(form.form).toHaveClass(/was-validated/);
     await expect(form.resultModal).toBeHidden();
     for (const field of [form.firstName, form.lastName, form.mobile]) {
-      await expect(field).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+      expect(await isValid(field), await field.getAttribute('id')).toBe(false);
     }
-    await expect(form.email).not.toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    expect(await isValid(form.email), 'email is optional').toBe(true);
   });
 
   test('mobile number must be 10 digits', async ({ practiceFormPage: form }) => {
     await form.fillForm({ ...minimalStudent, mobile: '12345' });
     await form.submit();
     await expect(form.resultModal).toBeHidden();
-    expect(await form.mobile.evaluate((e) => e.checkValidity())).toBe(false);
+    expect(await isValid(form.mobile)).toBe(false);
   });
 
   test('mobile number accepts at most 10 characters', async ({ practiceFormPage: form }) => {
@@ -65,7 +70,7 @@ test.describe('Forms › Practice Form', () => {
     await form.fillForm({ ...minimalStudent, email: 'nivi@' });
     await form.submit();
     await expect(form.resultModal).toBeHidden();
-    await expect(form.email).toHaveCSS('border-color', 'rgb(220, 53, 69)');
+    expect(await isValid(form.email)).toBe(false);
   });
 
   test('gender is single-choice', async ({ practiceFormPage: form }) => {
@@ -75,9 +80,10 @@ test.describe('Forms › Practice Form', () => {
     await expect(form.gender('Male')).not.toBeChecked();
   });
 
-  test('date of birth defaults to today', async ({ practiceFormPage: form }) => {
-    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    await expect(form.dateOfBirth).toHaveValue(today);
+  test('date of birth defaults to today', async ({ practiceFormPage: form, page }) => {
+    // Built by hand: toLocaleDateString('en-GB') gives "Sept", but the site shows "Sep".
+    const { day, month, year } = await todayInBrowser(page);
+    await expect(form.dateOfBirth).toHaveValue(`${String(day).padStart(2, '0')} ${SHORT_MONTHS[month - 1]} ${year}`);
   });
 
   test('subjects can be added and removed', async ({ practiceFormPage: form, page }) => {

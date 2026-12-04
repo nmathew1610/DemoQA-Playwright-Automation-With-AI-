@@ -37,4 +37,17 @@ async function pagePosition(locator) {
   });
 }
 
-module.exports = { dragByMouse, pagePosition };
+/**
+ * Assert that a value does not change for `duration` ms, sampling every `interval` ms.
+ * Proving that nothing happens always needs an observation window; this one fails as soon as the value moves.
+ */
+async function expectStable(read, { duration = 1_000, interval = 200 } = {}) {
+  const first = JSON.stringify(await read());
+  for (let waited = 0; waited < duration; waited += interval) {
+    await new Promise((r) => setTimeout(r, interval));
+    const now = JSON.stringify(await read());
+    if (now !== first) throw new Error(`Expected value to stay ${first}, but it changed to ${now}`);
+  }
+}
+
+module.exports = { dragByMouse, pagePosition, expectStable };

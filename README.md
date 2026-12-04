@@ -6,7 +6,7 @@ End-to-end and API tests for **https://demo-qa-app.azurewebsites.net/**, written
 ## Quick start
 
 ```bash
-npm install
+npm ci                        # installs the exact versions in package-lock.json
 npx playwright install        # downloads the browsers (first time only)
 
 npm test                      # all tests, Chromium
@@ -44,7 +44,7 @@ npx playwright test -g "add a new record"
 │   ├── home/ elements/ forms/ alertsFrameWindows/ widgets/ interactions/ bookStore/
 │   └── api/                    # API tests with the `request` fixture (no browser)
 ├── test-data/                  # test data + files used for uploads
-├── utils/                      # mouse drag helper, data factory
+├── utils/                      # mouse drag helper, data factory, backend probes
 └── .github/workflows/          # CI: runs every browser on push / PR
 ```
 
@@ -81,12 +81,14 @@ All fixtures are listed in `fixtures/pages.js`.
 * **No deep links.** The server returns 404 for every URL except `/`, so pages are opened the
   way a user would: home page → section card → left menu (`BasePage.open()`).
 * **Known bugs (`@known-bug`).** This deployment has no backend, so some features cannot work:
-  * Links page: the 7 API links all return 404
+  * Links page: all 7 API links return 404 (6 known bugs; for "Not Found" 404 is correct)
   * Nested Frames: `/sampleiframe` returns 404
   * Book Store: `/BookStore/v1/*` and `/Account/v1/*` return 404, so books never load and login hangs
+  * Book Store API: `/swagger` is an empty page with no Swagger UI
 
-  These tests describe the *correct* behaviour and are marked with `test.fail()`. They pass
-  while the bug exists. If the site is fixed they start failing, which tells you to remove `test.fail()`.
+  These tests describe the *correct* behaviour. Each one first probes the missing endpoint
+  (`utils/backend.js`) and is marked `test.fail()` only while it really returns 404. So they show
+  as expected failures today, and once the backend is deployed they run as normal tests and must pass.
 * Ids that change on each load (the "Click Me" button, the dynamic link) are found by
   role/text instead.
 * jQuery UI drag & drop needs real mouse moves in small steps - see `utils/mouse.js`.

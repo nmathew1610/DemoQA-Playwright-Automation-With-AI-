@@ -1,5 +1,5 @@
 const { test, expect } = require('../../fixtures/pages');
-const { dragByMouse } = require('../../utils/mouse');
+const { dragByMouse, pagePosition, expectStable } = require('../../utils/mouse');
 
 test.describe('Interactions › Droppable', () => {
   test('simple: drop the box on the target @smoke', async ({ droppablePage: p }) => {
@@ -11,7 +11,10 @@ test.describe('Interactions › Droppable', () => {
 
   test('accept: the "Not Acceptable" box is rejected', async ({ droppablePage: p, page }) => {
     await p.acceptTab.click();
+    const start = await pagePosition(p.notAcceptable);
     await dragByMouse(page, p.notAcceptable, p.acceptDropZone);
+    // Positive control: the box really was dragged, so the unchanged text means it was rejected.
+    expect((await pagePosition(p.notAcceptable)).x).not.toBeCloseTo(start.x, 0);
     await expect(p.acceptDropZone).toHaveText('Drop here');
   });
 
@@ -48,7 +51,8 @@ test.describe('Interactions › Droppable', () => {
     const start = await p.notRevertable.boundingBox();
     await dragByMouse(page, p.notRevertable, p.revertDropZone);
     await expect(p.revertDropZone).toHaveText('Dropped!');
-    await page.waitForTimeout(1000); // give a revert animation time to run, if any
+    // Watch it for a second: a revert animation would move it back during that time.
+    await expectStable(async () => Math.round((await p.notRevertable.boundingBox()).x));
     expect(Math.round((await p.notRevertable.boundingBox()).x)).not.toBe(Math.round(start.x));
   });
 });

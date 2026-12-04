@@ -1,4 +1,5 @@
 const { test, expect } = require('../../fixtures/pages');
+const { isMissing } = require('../../utils/backend');
 
 test.describe('Alerts, Frame & Windows › Frames', () => {
   test('read the heading inside the big frame @smoke', async ({ framesPage: p }) => {
@@ -29,8 +30,8 @@ test.describe('Alerts, Frame & Windows › Nested Frames', () => {
   });
 
   // KNOWN BUG on this deployment: /sampleiframe returns 404, so the nested frames never render.
-  test('parent frame shows "Parent frame" and child frame shows "Child Iframe" @known-bug', async ({ nestedFramesPage: p }) => {
-    test.fail(true, '/sampleiframe returns 404 on this deployment');
+  test('parent frame shows "Parent frame" and child frame shows "Child Iframe" @known-bug', async ({ nestedFramesPage: p, request }) => {
+    test.fail(await isMissing(request, '/sampleiframe'), '/sampleiframe returns 404 on this deployment');
     await expect(p.parentFrame.locator('body')).toContainText('Parent frame', { timeout: 5_000 });
     await expect(p.childFrame.locator('body')).toHaveText('Child Iframe', { timeout: 5_000 });
   });

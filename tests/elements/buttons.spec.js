@@ -21,5 +21,11 @@ test.describe('Elements › Buttons', () => {
     await b.rightClickButton.click();
     await expect(b.doubleClickMessage).toHaveCount(0);
     await expect(b.rightClickMessage).toHaveCount(0);
+
+    // Positive control: the same buttons do react to a real double and right click.
+    await b.doubleClickButton.dblclick();
+    await b.rightClickButton.click({ button: 'right' });
+    await expect(b.doubleClickMessage).toBeVisible();
+    await expect(b.rightClickMessage).toBeVisible();
   });
 });

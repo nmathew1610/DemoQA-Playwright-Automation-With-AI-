@@ -1,9 +1,11 @@
 const { test, expect } = require('../../fixtures/pages');
+const { todayInBrowser } = require('../../utils/dataFactory');
 
 test.describe('Widgets › Date Picker', () => {
-  test('defaults to today', async ({ datePickerPage: p }) => {
-    const today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
-    await expect(p.dateInput).toHaveValue(today);
+  test('defaults to today', async ({ datePickerPage: p, page }) => {
+    const { day, month, year } = await todayInBrowser(page);
+    const pad = (n) => String(n).padStart(2, '0');
+    await expect(p.dateInput).toHaveValue(`${pad(month)}/${pad(day)}/${year}`);
   });
 
   test('pick a date with the calendar @smoke', async ({ datePickerPage: p }) => {

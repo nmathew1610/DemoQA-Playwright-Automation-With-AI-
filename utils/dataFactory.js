@@ -14,4 +14,12 @@ function webTableRecord(overrides = {}) {
   };
 }
 
-module.exports = { unique, webTableRecord };
+/** Today's date as the browser sees it (its clock and time zone), as {day, month (1-12), year}. */
+async function todayInBrowser(page) {
+  return page.evaluate(() => {
+    const d = new Date();
+    return { day: d.getDate(), month: d.getMonth() + 1, year: d.getFullYear() };
+  });
+}
+
+module.exports = { unique, webTableRecord, todayInBrowser };

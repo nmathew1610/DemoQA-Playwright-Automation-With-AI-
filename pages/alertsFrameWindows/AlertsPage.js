@@ -24,23 +24,27 @@ class AlertsPage extends BasePage {
   async clickAndHandleDialog(button, { accept = true, promptText, timeout = 10_000 } = {}) {
     // Handle the dialog inside the listener: a dialog blocks the page, so the click
     // cannot finish until the dialog has been accepted or dismissed.
+    let handler;
     const handled = new Promise((resolve) => {
-      this.page.once('dialog', async (dialog) => {
+      handler = async (dialog) => {
         const info = { type: dialog.type(), message: dialog.message() };
         if (accept) await dialog.accept(promptText);
         else await dialog.dismiss();
         resolve(info);
-      });
+      };
+      this.page.once('dialog', handler);
     });
-    await button.click();
     let timer;
     const timedOut = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error(`No dialog appeared within ${timeout}ms`)), timeout);
     });
     try {
+      await button.click();
       return await Promise.race([handled, timedOut]);
     } finally {
       clearTimeout(timer);
+      // If no dialog came, do not leave the handler behind to answer a later, unrelated dialog.
+      this.page.off('dialog', handler);
     }
   }
 }

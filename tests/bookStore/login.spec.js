@@ -1,4 +1,5 @@
 const { test, expect } = require('../../fixtures/pages');
+const { isMissing } = require('../../utils/backend');
 
 test.describe('Book Store › Login', () => {
   test('login form is displayed @smoke', async ({ loginPage: p, page }) => {
@@ -29,9 +30,17 @@ test.describe('Book Store › Login', () => {
     await expect(page.locator('h4', { hasText: 'Register to Book Store' })).toBeVisible();
   });
 
+  test('submitting credentials calls the login API', async ({ loginPage: p, page }) => {
+    const [request] = await Promise.all([
+      page.waitForRequest((r) => r.url().endsWith('/Account/v1/GenerateToken') && r.method() === 'POST'),
+      p.login('no_such_user_123', 'Wrong@Pass1'),
+    ]);
+    expect(request.postDataJSON()).toEqual(expect.objectContaining({ userName: 'no_such_user_123', password: 'Wrong@Pass1' }));
+  });
+
   // KNOWN BUG on this deployment: POST /Account/v1/GenerateToken returns 404 and the page hangs on "Loading...".
-  test('invalid credentials show "Invalid username or password!" @known-bug', async ({ loginPage: p }) => {
-    test.fail(true, 'Account API (/Account/v1/*) is not deployed - returns 404');
+  test('invalid credentials show "Invalid username or password!" @known-bug', async ({ loginPage: p, request }) => {
+    test.fail(await isMissing(request, '/Account/v1/GenerateToken'), 'Account API (/Account/v1/*) is not deployed - returns 404');
     await p.login('no_such_user_123', 'Wrong@Pass1');
     await expect(p.output).toHaveText('Invalid username or password!', { timeout: 8_000 });
   });
